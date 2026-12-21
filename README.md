@@ -1,8 +1,8 @@
 # Wexley Manor: how to run the night
 
 A 1920s manor murder mystery for 6 to 10 guests. The TV is the host screen; every guest's phone is a private dossier.
-Everything is in one file, `index.html`. Two folders sit next to it: `assets/cast/` (the portraits) and, optionally,
-`assets/voice/` (Grandfather Joe's recordings).
+Everything is in one file, `index.html`. Folders sit next to it: `assets/cast/` (the portraits), `assets/voice/` (Grandfather Joe's recordings) and
+`assets/music/` (the background music).
 
 ## Before guests arrive
 
@@ -20,9 +20,11 @@ Everything is in one file, `index.html`. Two folders sit next to it: `assets/cas
    folder is not there. Shirley has no portrait and shows a monogram, never a made-up face;
    add `shirley.jpg` to the folder to give one. In the small round spots a head-and-shoulders
    window of the same picture is shown; if a face sits off-centre there, set `x`, `y`, `zoom` in `CAST_PHOTO_TUNE`.
-4. **Joe's voice (optional).** Record the lines listed below as `assets/voice/joe-<id>.mp3`. Every line always shows as a
-   caption; a line with no recording is caption-only.
-5. **Look around first.** To see a guest's phone without a phone, press **Try a phone on this screen** on the TV.
+4. **Joe's voice.** All 73 lines are recorded in `assets/voice/` as `joe-<id>.mp3` and play on the TV; every line also
+   shows as a caption. Use **Mute Joe** on the TV to silence him.
+5. **Music.** "Covert Affair" (see attribution below) loops quietly on the TV only, never on guests' phones. Use
+**Mute music** / **Music on** beside **Mute Joe**; the choice is remembered on that screen.
+6. **Look around first.** To see a guest's phone without a phone, press **Try a phone on this screen** on the TV.
 
 ## The night (about 67 minutes at the standard pace)
 
@@ -302,3 +304,5 @@ function purge_() {
 ```
 
 Embedded typefaces: Limelight (Sorkin Type Co) and Josefin Sans (The Josefin Sans Project Authors), SIL Open Font License 1.1.
+
+Music: "Covert Affair" by Kevin MacLeod, licensed under [Creative Commons Attribution 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). File: `assets/music/covert-affair.mp3`; it loops at low volume on the TV screen only, with a **Mute music** / **Music on** toggle beside **Mute Joe**.
