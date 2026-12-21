@@ -609,7 +609,27 @@ CAST.forEach(c => JOE.push(['killer-' + c.id, c.name + ', ' + c.role.replace(/^T
 WEAPONS.forEach(w => JOE.push(['weapon-' + w.id, 'The weapon: the ' + w.name.toLowerCase() + ', taken from the ' + rn(w.room) + '.']));
 MOTIVES.forEach(m => JOE.push(['motive-' + m.id, 'The motive: ' + m.name.toLowerCase() + '. The killer acted ' + m.why + '.']));
 const JOE_TEXT = {}; JOE.forEach(l => { JOE_TEXT[l[0]] = l[1]; });
-function joeFile(id) { return CONFIG.VOICE_DIR + 'joe-' + id + '.mp3'; }
+/* VOICE_MAP: line id -> file id that actually contains that line. The recordings were
+   generated permuted across filenames (verified by listening to all 73); this map makes
+   playback match captions without renaming files. '' = no recording yet, caption only. */
+const VOICE_MAP = {
+  welcome:'chime-2', lobby:'prompt-2', cast:'prompt-3', rules:'prompt-4', chimes:'prompt-5',
+  body:'prompt-6', among:'prompt-7', phones:'again', act1:'prompt-8', act2:'prompt-9', act3:'prompt-10',
+  'clue-a':'prompt-11', 'clue-b':'prompt-12', 'clue-c':'killer-kayla', private:'killer-kady',
+  interro1:'accuse', interro2:'waiting', interro3:'sealed',
+  'prompt-1':'r-last', 'prompt-2':'r-drum', 'prompt-3':'killer-shirley', 'prompt-4':'weapon-sabre',
+  'prompt-5':'weapon-candle', 'prompt-6':'weapon-mallet', 'prompt-7':'r-why', 'prompt-8':'motive-money',
+  'prompt-9':'motive-secret', 'prompt-10':'motive-revenge', 'prompt-11':'motive-theft', 'prompt-12':'',
+  minute:'', timeup:'', accuse:'', waiting:'', sealed:'', reveal:'',
+  'r-when':'', 'r-how':'', 'r-why':'', 'r-alibis':'', 'r-gloves':'', 'r-last':'', 'r-drum':'',
+  'chime-1':'', 'chime-2':'', 'chime-3':'', 'chime-4':'', caught:'', escaped:'', scores:'', winner:'', again:'', goodnight:'',
+  'killer-arwen':'', 'killer-kaden':'rules', 'killer-kady':'chimes', 'killer-kayla':'lobby', 'killer-kevin':'',
+  'killer-khoi':'body', 'killer-my':'among', 'killer-mykhanh':'phones', 'killer-shirley':'act1', 'killer-tali':'cast',
+  'weapon-poker':'act2', 'weapon-candle':'act3', 'weapon-mallet':'clue-a', 'weapon-knife':'clue-b',
+  'weapon-sabre':'clue-c', 'weapon-icepick':'private',
+  'motive-money':'interro1', 'motive-secret':'interro2', 'motive-revenge':'interro3', 'motive-theft':'prompt-1'
+};
+function joeFile(id) { const f = (id in VOICE_MAP) ? VOICE_MAP[id] : id; return f ? CONFIG.VOICE_DIR + 'joe-' + f + '.mp3' : ''; }
 
 /* ===== CORE — seeded randomness, room codes, small helpers ===== */
 function makeRng(seed) {                      // mulberry32
@@ -1346,7 +1366,7 @@ const Joe = {
     const caption = () => { clearTimeout(this.timer); this.timer = setTimeout(() => { if (this.cur === entry) this.finish(false); }, readMs); };
     /* Recordings: skip when muted, when captions-only, when this file is known missing, or when the first
        three tries all failed (no voice pack on this server: stop asking). */
-    const tryAudio = this.mode === 'auto' && !this.muted && !this.missing[id] && !(this.played === 0 && this.failed >= 3) && typeof Audio !== 'undefined';
+    const tryAudio = !!joeFile(id) && this.mode === 'auto' && !this.muted && !this.missing[id] && !(this.played === 0 && this.failed >= 3) && typeof Audio !== 'undefined';
     if (!tryAudio) { caption(); return; }
     let a;
     try { a = new Audio(joeFile(id)); } catch (e) { caption(); return; }
