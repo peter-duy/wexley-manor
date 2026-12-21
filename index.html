@@ -17,6 +17,8 @@ const CONFIG = {
   SYNC_ENDPOINT: "",            // e.g. "https://script.google.com/macros/s/AKfy.../exec"
   JOIN_URL: "",                 // optional: public URL of this file if the TV runs a local copy
   VOICE_DIR: "assets/voice/",   // Grandfather Joe recordings: joe-<line-id>.mp3
+  MUSIC_FILE: "assets/music/covert-affair.mp3", // "Covert Affair" by Kevin MacLeod (CC BY 4.0), loops on the TV
+  MUSIC_VOLUME: 0.15, // low, under Joe's voice
   CAST_PHOTO_DIR: "assets/cast/", // portraits: kevin.jpg, arwen.jpg, kayla.jpg ... joe.jpg. A file here replaces the built-in copy.
   CAST_PHOTO_TUNE: {            // optional, for the small round portraits: where the face is (percent) and how far to zoom in
     // kevin: { x: 50, y: 30, zoom: 1.8 }
@@ -1552,7 +1554,7 @@ const TVR = {
     this.badge();
     const view = this['v_' + S.phase]();
     stage.innerHTML = view.html;
-    this.$('tvCtl').innerHTML = view.ctl + this.btn('mute', Joe.muted ? 'Unmute Joe' : 'Mute Joe', 'sm') + this.btn('fullscreen', 'Full screen', 'sm');
+    this.$('tvCtl').innerHTML = view.ctl + this.btn('mute', Joe.muted ? 'Unmute Joe' : 'Mute Joe', 'sm') + this.btn('music', Music.muted ? 'Music on' : 'Mute music', 'sm') + this.btn('fullscreen', 'Full screen', 'sm');
     this.$('tvModal').innerHTML = TV.ui.modal ? this['m_' + TV.ui.modal]() : '';
     this.clock();
     if (!Joe.cur) this.caption(null);
@@ -1765,6 +1767,7 @@ Object.assign(ACT, {
   'again'() { TV.S.lastKiller = TV.M.killer; TV.deal(); Joe.say('again', true); TV.S.said.lobby = 1; TV.commit(); },
   'goodnight'() { Joe.say('goodnight', true); },
   'mute'() { Joe.muted = !Joe.muted; if (Joe.muted && Joe.audio) { try { Joe.audio.pause(); } catch (e) {} } TVR.render(); },
+  'music'() { Music.toggle(); TVR.render(); },
   'fullscreen'() { try { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) { const p = d.documentElement.requestFullscreen(); if (p && p.catch) p.catch(function () { toast('Full screen is blocked here. Use the browser\u2019s own full-screen key.'); }); } else toast('Full screen is not available in this browser.'); } catch (e) { toast('Full screen is not available in this browser.'); } }
 });
 CHANGE['join-url'] = function (el) { TV.S.opts.joinUrl = String(el.value || '').trim().split('#')[0]; TV.save(); };
@@ -2103,10 +2106,35 @@ const App = {
     this.show('landing');
   }
 };
-ACT['land-tv'] = function () { App.show('tv'); };
+/* Background music on the TV only: loops low under Joe. Starts on the gesture that opens the TV
+   (autoplay rules), and on the first tap or key after a refresh mid-game. */
+const Music = {
+  el: null,
+  muted: (() => { try { return localStorage.getItem('wm-music-muted') === '1'; } catch (e) { return false; } })(),
+  start() {
+    if (!CONFIG.MUSIC_FILE || typeof Audio === 'undefined') return;
+    if (!this.el) {
+      this.el = new Audio(CONFIG.MUSIC_FILE);
+      this.el.loop = true;
+      this.el.volume = CONFIG.MUSIC_VOLUME;
+      this.el.preload = 'auto';
+    }
+    this.el.muted = this.muted;
+    if (!this.muted && this.el.paused) { const p = this.el.play(); if (p && p.catch) p.catch(() => {}); }
+  },
+  toggle() {
+    this.muted = !this.muted;
+    try { localStorage.setItem('wm-music-muted', this.muted ? '1' : '0'); } catch (e) {}
+    if (this.el) this.el.muted = this.muted;
+    if (!this.muted) this.start();
+  }
+};
+document.addEventListener('pointerdown', () => { if (document.documentElement.classList.contains('tv')) Music.start(); });
+document.addEventListener('keydown', () => { if (document.documentElement.classList.contains('tv')) Music.start(); });
+ACT['land-tv'] = function () { App.show('tv'); Music.start(); };
 ACT['land-phone'] = function () { App.show('phone'); };
 window.addEventListener('hashchange', function () { App.boot(); });
-window.WEX = { App: App, TV: TV, TVR: TVR, Phone: Phone, PhoneR: PhoneR, Joe: Joe, Store: Store, Bridge: Bridge, QR: QR, CONFIG: CONFIG, JOE: JOE, ACT: ACT, ACT_LOG: ACT_LOG,
+window.WEX = { App: App, TV: TV, TVR: TVR, Phone: Phone, PhoneR: PhoneR, Joe: Joe, Music: Music, Store: Store, Bridge: Bridge, QR: QR, CONFIG: CONFIG, JOE: JOE, ACT: ACT, ACT_LOG: ACT_LOG,
   CAST: CAST, PHOTOS: PHOTOS, portrait: portrait, generateMystery: generateMystery, solveClues: solveClues, scoreRound: scoreRound, decodeRoom: decodeRoom, encodeRoom: encodeRoom, joeFile: joeFile };
 initCastPhotos();
 App.boot();
